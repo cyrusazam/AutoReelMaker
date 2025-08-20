@@ -40,6 +40,9 @@ const upload = multer({
 });
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Configure trust proxy for rate limiting
+  app.set('trust proxy', 1);
+  
   // Apply rate limiting to all API routes
   app.use("/api", apiLimit);
 
