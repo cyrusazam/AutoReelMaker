@@ -1,0 +1,44 @@
+FROM node:18-alpine
+
+# Install system dependencies including FFmpeg and yt-dlp
+RUN apk add --no-cache \
+    ffmpeg \
+    python3 \
+    py3-pip \
+    curl \
+    bash
+
+# Install yt-dlp
+RUN pip3 install --no-cache-dir yt-dlp
+
+# Create app directory
+WORKDIR /app
+
+# Copy package files
+COPY package*.json ./
+COPY server/package*.json ./server/ 2>/dev/null || :
+
+# Install dependencies
+RUN npm install --production
+
+# Copy application code
+COPY server/ ./server/
+COPY shared/ ./shared/
+COPY dist/ ./dist/ 2>/dev/null || :
+
+# Create temp directories
+RUN mkdir -p /tmp/autoreel /tmp/uploads
+
+# Expose port
+EXPOSE 8000
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
+  CMD curl -f http://localhost:8000/api/health || exit 1
+
+# Set environment
+ENV NODE_ENV=production
+ENV PORT=8000
+
+# Start the application
+CMD ["node", "dist/index.js"]
