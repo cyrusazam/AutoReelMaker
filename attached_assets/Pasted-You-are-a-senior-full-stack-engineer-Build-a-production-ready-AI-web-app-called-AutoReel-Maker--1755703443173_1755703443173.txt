@@ -1,0 +1,266 @@
+You are a senior full-stack engineer. Build a production-ready AI web app called **AutoReel Maker** (like OpusClip) that turns long videos (YouTube, Zoom, Podcasts, MP4/MOV) into multiple short vertical clips (Reels/TikTok/Shorts). Then prepare deploy artifacts for Netlify (frontend) and a free Node backend host (Render/Railway). Include all notes below.
+
+==================================================
+PRODUCT REQUIREMENTS
+==================================================
+Core features:
+1) Upload/Input
+   - Users can upload MP4/MOV (drag & drop) or paste a YouTube/Zoom/Vimeo URL.
+   - Store originals + clips temporarily in cloud (prefer AWS S3; acceptable: Supabase Storage/Firebase).
+   - Validate types; show friendly errors.
+
+2) AI Transcription
+   - Use OpenAI Whisper API or AssemblyAI API (configurable).
+   - Save transcript + word timestamps (JSON).
+
+3) Highlight Detection (LLM)
+   - Use GPT-4 (or gpt-4o/gpt-4.1/gpt-4o-mini) to detect 5–10 best 30–60s segments based on:
+     • high energy/emotion/laughter/applause
+     • hook phrases (“let me explain”, “the secret is”, “here’s why”)
+     • keyword strength and semantic novelty
+   - Return a ranked list: {start, end, confidence, title/hook, keywords}.
+
+4) Clip Generation (FFmpeg)
+   - Cut each segment.
+   - Convert to vertical 9:16 (smart crop/pad; face-aware reframing if feasible with OpenCV or ffmpeg’s crop=iw*9/16…).
+   - Add auto-captions from transcript (ASS/SRT → burned in).
+   - Highlight keywords in captions; optional emojis for emphasis (🔑 🤯 🚀).
+   - Dynamic subtitle “bounce” effect (ASS styles: scaling/position jiggle or karaoke effect).
+   - Optional enhancements: background music (ducking), slight auto-zoom, templates for Reels/TikTok/Shorts.
+
+5) Export & Sharing
+   - Preview grid of generated clips.
+   - Export 720p or 1080p.
+   - One-click download.
+   - Buttons for “Copy file link” and stubs for “Share to TikTok/Shorts/Reels” (wire as functions; actual OAuth optional).
+
+6) Auth & Quotas (MVP)
+   - Email + magic link or Google OAuth.
+   - Simple plan limits via ENV (e.g., FREE: 3 clips/session; PRO: unlimited).
+   - Rate limiting + size limits.
+
+==================================================
+ARCHITECTURE
+==================================================
+- Frontend: React + Vite + TailwindCSS. SPA routing allowed.
+- Backend: Node.js + Express. Provide a Dockerfile.
+- Video work: FFmpeg CLI on server. Use yt-dlp for URL fetch (YouTube/Zoom/Vimeo).
+- Transcription: Whisper API or AssemblyAI (choose via ENV).
+- LLM: OpenAI GPT models for highlight detection+title/caption suggestions.
+- Storage: AWS S3 (primary). Add simple adapters for Supabase or Firebase.
+- DB: Postgres (Supabase) OR SQLite for MVP configs. Use Prisma.
+- Auth: NextAuth-style alternative for Express (e.g., Lucia or simple JWT magic links).
+- Background jobs: queue with BullMQ/Redis (if available) or in-process worker fallback.
+- Webhooks: add /webhooks/assemblyai (if AssemblyAI used).
+
+Create a monorepo structure:
+
+/app
+  /frontend  (React+Vite+Tailwind)
+  /backend   (Node+Express+FFmpeg)
+/infra
+  Dockerfile.backend
+  docker-compose.example.yml
+  netlify/_redirects
+  scripts/* (build, pack, health checks)
+
+==================================================
+FRONTEND DETAILS
+==================================================
+Pages:
+- Home: “Upload your long video → Get Reels in minutes.”
+- Upload: drag & drop files (MP4/MOV) or paste URL; call /api/upload or /api/ingest.
+- Processing: live status (transcribing → analyzing → clipping).
+- Results: grid of clips ⇒ preview, edit captions/colors/emojis, pick 720p/1080p, download.
+- Account: sign-in/out, usage.
+
+UX:
+- Clean minimal UI w/ Tailwind, responsive, dark/light.
+- Show progress bars and toasts.
+
+Technical:
+- Vite build.
+- Add a `_redirects` file for Netlify SPA routing:
+  /* /index.html 200
+
+- Fix MIME pitfalls: ensure compiled CSS is valid and non-empty. No `.css.txt` mistakes.
+- For any fetch to YouTube page directly, DO NOT parse `.json()` on HTML. Use YouTube Data API or yt-dlp server-side only.
+
+Build Scripts:
+- npm run dev (local)
+- npm run build → outputs to /frontend/dist
+
+At build, produce a zip:
+- dist.zip containing only the contents of /frontend/dist (not the folder itself).
+- Include the `_redirects` file inside dist.
+
+==================================================
+BACKEND DETAILS
+==================================================
+Express routes (prefix /api):
+
+POST /api/ingest
+  body: { url?: string, uploadId?: string }
+  If url: use yt-dlp to download, store in temp (or directly to S3).
+  If upload: receive signed URL or tus/resumable endpoint; finish to S3.
+  Returns { jobId }
+
+GET /api/status/:jobId
+  Returns pipeline status + artifacts (transcript JSON, detected segments).
+
+POST /api/transcribe
+  Starts transcription via chosen provider (Whisper/AssemblyAI).
+  Store transcript+timestamps.
+
+POST /api/highlights
+  LLM call to pick 5–10 30–60s segments with metadata.
+
+POST /api/clip
+  body: { jobId, segment, styleOptions }
+  Uses FFmpeg to produce vertical 9:16, burn captions (ASS), keyword highlight (color/bold), optional emojis.
+  Saves to S3; returns signed URLs.
+
+GET /api/clips/:jobId
+  List generated clips + download links.
+
+Auth endpoints (simple):
+  POST /api/auth/request-link
+  POST /api/auth/verify
+  GET  /api/me
+
+Config:
+- ENV with sensible defaults and .env.example.
+- Rate limit: express-rate-limit.
+- CORS: allow Netlify site origin.
+
+FFmpeg:
+- Include install steps and runtime path detection.
+- Provide tested filter chains for vertical reframing and subtitles (ASS/karoke).
+
+YouTube JSON error fix:
+- Never call `.json()` on a YouTube watch URL.
+- Extract VIDEO_ID on frontend, send to backend, backend uses YouTube Data API (JSON) for metadata and yt-dlp to fetch source.
+- If invalid URL → return 400 with message.
+
+==================================================
+ENV & SECRETS
+==================================================
+Create .env.example with:
+# OpenAI
+OPENAI_API_KEY=...
+
+# AssemblyAI (optional)
+ASSEMBLYAI_API_KEY=...
+
+# Whisper (if using OpenAI Whisper API)
+WHISPER_API_KEY=...
+
+# YouTube
+YOUTUBE_DATA_API_KEY=...
+
+# Storage
+AWS_ACCESS_KEY_ID=...
+AWS_SECRET_ACCESS_KEY=...
+AWS_REGION=...
+S3_BUCKET=...
+
+# DB (Supabase option)
+DATABASE_URL=...
+
+# Auth/JWT
+JWT_SECRET=...
+
+# CORS
+ALLOWED_ORIGIN=https://your-site.netlify.app
+
+# PLAN LIMITS
+FREE_MAX_CLIPS=3
+
+==================================================
+BUILD & RUN SCRIPTS
+==================================================
+Root scripts:
+- npm run setup        → install frontend+backend deps
+- npm run dev          → run both (concurrently) with hot reload
+- npm run build        → build frontend (Vite) and compile backend
+- npm run start        → start backend server (serves API only)
+
+Frontend scripts:
+- npm --prefix app/frontend install
+- npm --prefix app/frontend run build
+
+Backend scripts:
+- npm --prefix app/backend install
+- npm --prefix app/backend run build (if TS)
+- npm --prefix app/backend run start
+
+Provide a Dockerfile for backend: /infra/Dockerfile.backend
+- Node LTS
+- Install ffmpeg and yt-dlp
+- copy backend
+- expose PORT
+- CMD ["node","dist/index.js"] (or ts-node if JS)
+
+Provide docker-compose.example.yml:
+- backend service with port 8080
+- optional redis for queues
+
+==================================================
+DEPLOYMENT PLAYBOOK
+==================================================
+A) FRONTEND → NETLIFY (static)
+- Build with Vite.
+- Ensure /app/frontend/dist contains index.html + assets + `_redirects`.
+- Create dist.zip containing only files inside dist.
+- Output dist.zip to project root so I can download it from Replit.
+- Netlify manual deploy: drag & drop the unzipped dist contents.
+- Or set up Netlify from Git:
+  Build Command: npm --prefix app/frontend run build
+  Publish Directory: app/frontend/dist
+
+B) BACKEND → RENDER or RAILWAY (free tier)
+- Provide a one-click deploy or CLI steps.
+- Include Docker deploy instructions using /infra/Dockerfile.backend.
+- Add env vars on the host dashboard.
+- Confirm ffmpeg and yt-dlp available at runtime.
+- Set CORS to allow the Netlify domain.
+
+C) HOSTINGER (info)
+- Shared hosting does NOT run Node/FFmpeg; do NOT target Hostinger shared for backend. Use it only for static frontends. For the backend, use Render/Railway/VPS.
+
+==================================================
+TESTS & VERIFICATION
+==================================================
+- Seed a sample test with a public YouTube URL; run ingest → transcription → highlights → clip generation; return at least 3 sample clips.
+- Validate that CSS files are non-empty, served with text/css, and no MIME mismatch.
+- Add a healthcheck route GET /api/health → { ok: true }.
+- Add simple unit tests for URL parsing and segment math.
+
+==================================================
+DEV QUALITY & DX
+==================================================
+- Clear README with:
+  • Quick start
+  • ENV setup
+  • Local run
+  • Netlify deploy (frontend)
+  • Render/Railway deploy (backend)
+  • Troubleshooting (404 on Netlify, `_redirects` file, YouTube JSON error, MIME text/plain vs text/css)
+- Commented code, clean folder structure, ESlint/Prettier, Tailwind config.
+- Nice empty states, spinners, and error banners.
+
+==================================================
+FINAL DELIVERABLES
+==================================================
+1) Full repo with /app/frontend and /app/backend.
+2) /app/frontend/dist ready after build.
+3) A zip file **dist.zip** containing ONLY the contents of /app/frontend/dist (not the folder itself), including `_redirects`.
+4) A second zip **backend_bundle.zip** with backend source + package.json + Dockerfile.backend.
+5) Print clear copy-paste deployment commands and links.
+6) Ensure the frontend calls the backend base URL via ENV, e.g. VITE_API_BASE_URL.
+
+Now:
+- Run `npm run setup`
+- Run `npm run build`
+- Create the two zips as specified and make them available for download.
+- Print my next steps succinctly.
