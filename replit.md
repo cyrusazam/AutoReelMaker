@@ -1,8 +1,18 @@
-# AutoReel Maker
+# AutoReel Maker + Free OpusClip Projects
 
 ## Overview
 
+This workspace contains two production-ready AI video editing applications:
+
+### 1. AutoReel Maker (Completed)
 AutoReel Maker is an AI-powered video editing application that automatically transforms long-form videos into short, vertical social media clips. The application analyzes videos using GPT-4 to identify the most engaging moments, then creates optimized 9:16 vertical clips with auto-generated captions, keyword highlighting, and dynamic effects. It supports multiple input sources including file uploads (MP4/MOV) and URLs from YouTube, Zoom, and Vimeo platforms.
+
+### 2. Free OpusClip (NEW - August 21, 2025)
+Free OpusClip is a complete Next.js + Supabase alternative to Opus.pro, built as a separate application with modern tech stack:
+- **Frontend**: Next.js 14 + TailwindCSS (Netlify deployment)
+- **Backend**: Node.js + Express (Render.com deployment) 
+- **Features**: Full authentication system, video upload/URL processing, AI transcription with OpenAI Whisper, GPT-4 highlight detection, FFmpeg video processing, vertical format conversion
+- **Deployment**: Production-ready ZIP files created (`frontend.zip`, `backend.zip`) with complete deployment guide
 
 ## User Preferences
 

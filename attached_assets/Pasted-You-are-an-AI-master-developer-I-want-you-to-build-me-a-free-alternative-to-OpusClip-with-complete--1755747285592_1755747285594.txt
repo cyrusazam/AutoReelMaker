@@ -1,0 +1,46 @@
+You are an AI master developer. I want you to build me a free alternative to OpusClip with complete frontend and backend. Do everything automatically and give me production-ready ZIP files for both parts so I can deploy them without errors.
+
+🔹 Architecture:
+- Frontend → Next.js + TailwindCSS (host on Netlify)
+- Backend → Node.js + Express (host on Render.com)
+- Storage + Auth → Supabase (free plan)
+- Video Processing → yt-dlp-exec + fluent-ffmpeg + OpenAI Whisper
+
+🔹 Requirements:
+
+1. Frontend (Next.js + TailwindCSS)
+- Signup/Login page using Supabase authentication.
+- Dashboard for logged-in users.
+- Upload form (MP4/MOV or YouTube/Vimeo link).
+- List of generated clips with preview and download button.
+- Clean UI similar to Opus.pro.
+- Responsive design for mobile.
+- Only communicates with backend via API_URL (environment variable).
+- Output as a production-ready ZIP file that works on Netlify without errors.
+
+2. Backend (Node.js + Express)
+- API Endpoints:
+   - POST /upload → Accept MP4/MOV file or YouTube/Vimeo link (use yt-dlp-exec to download).
+   - POST /process → 
+       * Run Whisper to generate transcript with timestamps.
+       * Detect highlight segments (30–90s) using keyword scoring.
+       * Use ffmpeg to cut clips, convert to 9:16 vertical, auto-crop speaker face (Mediapipe/Opencv).
+       * Burn subtitles (from Whisper transcript) and add watermark/logo.
+   - GET /download/:clipId → return MP4 file.
+- Authenticate every request with Supabase JWT.
+- Package.json must include yt-dlp-exec, fluent-ffmpeg, openai, supabase-js, express, multer, cors, node-fetch.
+- Add start script: "start": "node server.js"
+- Output as a production-ready ZIP file that works on Render.com (free tier) without errors.
+
+3. Deployment Instructions
+- Frontend: Netlify build → `npm run build`, publish → `.next` or `out`.
+- Backend: Render.com build → `npm install`, start → `npm start`.
+- Provide .env.example files for both with variables:
+   - FRONTEND: NEXT_PUBLIC_API_URL, NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY
+   - BACKEND: SUPABASE_URL, SUPABASE_SERVICE_KEY, OPENAI_API_KEY, PORT
+
+🎯 Output:
+- Generate two ZIP files:
+   1. frontend.zip → ready for Netlify
+   2. backend.zip → ready for Render.com
+- Ensure Signup/Login works, video upload works, processing works, clips download works, no missing dependencies, no "yt-dlp not found" error.
