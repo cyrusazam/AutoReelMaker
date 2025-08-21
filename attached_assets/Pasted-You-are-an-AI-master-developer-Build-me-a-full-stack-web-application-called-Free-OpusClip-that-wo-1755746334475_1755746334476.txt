@@ -1,0 +1,60 @@
+You are an AI master developer. Build me a full-stack web application called "Free OpusClip" that works exactly like Opus.pro but is completely free. 
+
+🔑 Features:
+1. User Authentication:
+   - Add signup/login system (email + password, with Supabase or Firebase free auth).
+   - Secure session handling.
+   - User dashboard after login.
+
+2. Video Input:
+   - Users can upload MP4/MOV files (max 500MB).
+   - Users can also paste YouTube/Vimeo link (use yt-dlp to fetch video).
+   - Store videos temporarily in Supabase/Firebase storage.
+
+3. AI Processing:
+   - Use OpenAI Whisper (or local whisper.cpp) for transcription with timestamps.
+   - Highlight detection: Find catchy moments using simple keyword-based scoring (like “important”, “secret”, “mistake”, “tip”).
+   - Auto-generate 30–90s clips.
+
+4. Video Editing:
+   - Use FFmpeg to cut and edit clips.
+   - Convert horizontal to 9:16 vertical format.
+   - Auto-detect and crop speaker face with Mediapipe/Opencv.
+   - Add dynamic subtitles from transcript (burned into video).
+   - Add watermark/logo at bottom corner.
+
+5. Export & Download:
+   - After processing, show all generated clips in user dashboard.
+   - Allow preview.
+   - Allow MP4 download.
+
+6. Frontend UI:
+   - Next.js + TailwindCSS.
+   - Clean, modern UI similar to OpusClip.
+   - Landing page with "Upload Video" and "Sign Up / Login".
+   - Dashboard where user manages clips.
+   - Responsive for mobile.
+
+7. Backend:
+   - Node.js + Express for API.
+   - Handle video upload, transcription, highlight detection, and FFmpeg processing.
+   - Use Supabase for authentication and storage.
+
+8. Hosting:
+   - Output final code as a **production-ready ZIP file** that can be directly uploaded to Netlify without errors.
+   - Include build scripts for Netlify deployment.
+   - Backend API should be hosted separately (Render free tier) but automatically connected.
+
+⚙️ Tech Stack:
+- Frontend: Next.js + TailwindCSS
+- Backend: Node.js/Express
+- AI Models: OpenAI Whisper (speech-to-text), simple NLP scoring
+- Video Processing: FFmpeg + Mediapipe
+- Auth + Storage: Supabase (free)
+- Hosting: Netlify (frontend), Render (backend API)
+
+🎯 Output Instructions:
+- Generate full codebase (frontend + backend) in ZIP format.
+- Ensure signup/login works.
+- Ensure video upload → transcription → clipping → export pipeline works.
+- Final result should be a working tool that looks and functions like OpusClip but free.
